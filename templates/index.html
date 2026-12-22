@@ -716,11 +716,13 @@
         }
 
         if (data.has_data) {
-          updateDateSelect(data.available_dates, data.default_date);
-          const badgeText = isStaticMode ? `[정적모드] 로드 완료: ${data.filename} (${data.total_rows.toLocaleString()}행)` : `로드 완료: ${data.filename} (${data.total_rows.toLocaleString()}행)`;
+          const curSelect = document.getElementById("dateSelect");
+          const targetDate = (curSelect && curSelect.value && data.available_dates.includes(curSelect.value)) ? curSelect.value : data.default_date;
+          updateDateSelect(data.available_dates, targetDate);
+          const badgeText = isStaticMode ? `[자동갱신] ${data.filename} (${data.total_rows.toLocaleString()}행)` : `로드 완료: ${data.filename} (${data.total_rows.toLocaleString()}행)`;
           document.getElementById("statusBadge").textContent = badgeText;
           document.getElementById("fileInfo").textContent = data.filename;
-          loadPreview(data.default_date);
+          loadPreview(targetDate);
         } else {
           showEmptyDashboard();
         }
@@ -1166,9 +1168,18 @@
       } catch (err) { alert("오류: " + err.message); }
     });
 
-    // 초기 데이터 로드 및 3분 주기 자동 백그라운드 갱신
+    // 초기 데이터 로드
     checkStatus();
-    setInterval(checkStatus, 3 * 60 * 1000);
+
+    // 1분 주기 백그라운드 자동 갱신
+    setInterval(checkStatus, 60 * 1000);
+
+    // 모바일 기기 화면을 켜거나 브라우저 탭으로 복귀할 때 즉시 최신 데이터 자동 갱신
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkStatus();
+      }
+    });
   </script>
 </body>
 </html>
