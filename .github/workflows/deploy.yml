@@ -1,6 +1,9 @@
 name: Deploy Static Dashboard
 
 on:
+  # 코드 푸시 시 즉시 자동 배포
+  push:
+    branches: [ main ]
   # 수동 실행 지원
   workflow_dispatch:
   # 스케줄 기반 자동 실행 (UTC 기준)

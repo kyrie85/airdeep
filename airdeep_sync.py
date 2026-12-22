@@ -13,10 +13,10 @@ from pathlib import Path
 from datetime import datetime
 import requests
 
-# 기본 설정 (필요 시 환경변수 또는 설정 파일로 재정의 가능)
+# 기본 설정 (GitHub Secrets 또는 시스템 환경변수로 주입)
 AIRDEEP_BASE_URL = "https://iot.airdeep.co.kr"
 DEFAULT_USERNAME = os.environ.get("AIRDEEP_USER", "KP@airdeep.co.kr")
-DEFAULT_PASSWORD = os.environ.get("AIRDEEP_PASS", "hantakpmain1@")
+DEFAULT_PASSWORD = os.environ.get("AIRDEEP_PASS", "")
 
 # 프로젝트 기준 디렉토리
 BASE_DIR = Path(__file__).resolve().parent
@@ -45,6 +45,15 @@ def sync_airdeep_data(year=None, month=None, username=None, password=None):
     """
     username = username or DEFAULT_USERNAME
     password = password or DEFAULT_PASSWORD
+    
+    if not password:
+        return {
+            "success": False,
+            "filename": "",
+            "saved_paths": [],
+            "total_bytes": 0,
+            "message": "Airdeep 비밀번호가 설정되지 않아 로컬 저장된 센서 데이터를 사용합니다."
+        }
     
     now = datetime.now()
     year_str = str(year) if year else str(now.year)
