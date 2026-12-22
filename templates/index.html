@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>[금산공장] 일일 체감온도 현황 대시보드 & 엑셀 리포트</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1F4E78;
+      --primary-dark: #143351;
+      --primary-light: #2F5597;
+      --accent: #2B78E4;
+      --bg: #F4F6F9;
+      --card-bg: #FFFFFF;
+      --text: #222B45;
+      --text-muted: #6B7280;
+      --border: #E2E8F0;
+      
+      /* 체감온도 5단계 공식 규격 색상 */
+      --stage-normal-bg: #E2F0D9;
+      --stage-normal-text: #000000;
+      --stage-interest-bg: #FFE699;
+      --stage-interest-text: #000000;
+      --stage-caution-bg: #F4B183;
+      --stage-caution-text: #000000;
+      --stage-warning-bg: #FF0000;
+      --stage-warning-text: #FFFFFF;
+      --stage-danger-bg: #C00000;
+      --stage-danger-text: #FFFFFF;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: #FFFFFF;
+      padding: 22px 32px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .brand h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand p {
+      font-size: 13px;
+      color: #D9E1F2;
+      margin-top: 4px;
+    }
+    .header-badge {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1600px;
+      margin: 20px auto 0;
+      padding: 0 24px;
+    }
+
+    .control-panel {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .dropzone {
+      flex: 1;
+      min-width: 280px;
+      border: 2px dashed #CBD5E1;
+      background: #F8FAFC;
+      border-radius: 8px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: #EFF6FF;
+    }
+    .dropzone-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .dropzone-text svg {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+    }
+    .dropzone-file-info {
+      font-size: 12px;
+      color: #64748B;
+      background: #E2E8F0;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-sample { background: #EDF2F7; color: #2D3748; border: 1px solid #CBD5E0; }
+    .btn-sample:hover { background: #E2E8F0; }
+    .btn-text-input { background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; }
+    .btn-text-input:hover { background: #E2E8F0; }
+    .btn-download {
+      background: linear-gradient(135deg, #107C41 0%, #0B5C30 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(16, 124, 65, 0.25);
+      font-size: 14px;
+      padding: 11px 22px;
+    }
+    .btn-download:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(16, 124, 65, 0.35);
+      background: linear-gradient(135deg, #128B49 0%, #0D6836 100%);
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .date-picker-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .date-picker-group label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .select-box {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      background: #FFFFFF;
+      cursor: pointer;
+      outline: none;
+      min-width: 170px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .kpi-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .kpi-value { font-size: 17px; font-weight: 800; color: var(--primary); }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .kpi-highlight { background: #FEE2E2; border-color: #FCA5A5; }
+    .kpi-highlight .kpi-value { color: #DC2626; }
+    .kpi-briefing { background: #EFF6FF; border-color: #BFDBFE; }
+    .kpi-briefing .kpi-value { font-size: 13px; font-weight: 700; line-height: 1.5; color: #1E40AF; }
+
+    .stage-pill-group { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .stage-pill { padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+
+    .legend-bar {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .legend-items { display: flex; gap: 8px; flex-wrap: wrap; }
+    .legend-box {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+    }
+
+    .table-container {
+      background: var(--card-bg);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      overflow-x: auto;
+      max-height: 720px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    thead th {
+      background: #F1F5F9;
+      color: #1E293B;
+      font-weight: 800;
+      padding: 10px 8px;
+      border: 1px solid #CBD5E1;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    thead th.col-avg {
+      background: #DCE6F1;
+      color: #1F4E78;
+    }
+
+    tbody td {
+      padding: 6px 8px;
+      border: 1px solid #E2E8F0;
+      font-size: 12px;
+    }
+
+    tbody td.col-factory {
+      font-weight: 800;
+      background: #F8FAFC;
+      color: #1F4E78;
+      width: 100px;
+    }
+    tbody td.col-dept {
+      color: #334155;
+      font-weight: 600;
+      width: 120px;
+    }
+    tbody td.col-proc {
+      color: #475569;
+      font-weight: 600;
+      width: 100px;
+    }
+    tbody td.col-loc {
+      text-align: left;
+      padding-left: 12px;
+      max-width: 320px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    tbody td.col-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      min-width: 75px;
+    }
+    tbody td.col-avg-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      background: #DCE6F1;
+      color: #1F4E78;
+      min-width: 85px;
+    }
+
+    /* 옥외 센서 행 */
+    tbody tr.outdoor-row td {
+      background-color: #EDF2F9 !important;
+      font-weight: 700;
+    }
+
+    /* 하단 요약 행 */
+    tbody tr.summary-row td {
+      background-color: #F1F5F9;
+      font-weight: 800;
+      border-top: 2px solid #94A3B8;
+    }
+
+    .heat-box {
+      display: inline-block;
+      width: 100%;
+      padding: 3px 0;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .box-normal { background: var(--stage-normal-bg); color: var(--stage-normal-text); }
+    .box-interest { background: var(--stage-interest-bg); color: var(--stage-interest-text); }
+    .box-caution { background: var(--stage-caution-bg); color: var(--stage-caution-text); }
+    .box-warning { background: var(--stage-warning-bg); color: var(--stage-warning-text); }
+    .box-danger { background: var(--stage-danger-bg); color: var(--stage-danger-text); }
+    .box-empty { color: #CBD5E1; font-weight: normal; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-box {
+      background: #FFFFFF;
+      width: 90%;
+      max-width: 680px;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-header h3 { font-size: 16px; font-weight: 700; color: var(--primary); }
+    .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #94A3B8; }
+    .modal-textarea {
+      width: 100%; height: 220px; border: 1px solid #CBD5E1; border-radius: 8px;
+      padding: 12px; font-family: monospace; font-size: 12px; outline: none; margin-bottom: 16px;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          [금산공장] 일일 체감온도 현황 대시보드 & 엑셀 리포트
+        </h1>
+        <p>기존 공장 표준 양식(공장·부서·공정·세부위치, 열병합, 3/7/11/15/19/23시 정각 이후 최대 15분 이내 체감온도 최댓값)과 100% 동일하게 자동 매핑합니다.</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <button id="btnCopyMobileLink" style="display: none; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: #FFFFFF; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          📱 외부 모바일 고정 링크 복사
+        </button>
+        <button id="btnCopyLocalLink" style="display: none; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #FFFFFF; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          🏢 사내 Wi-Fi 링크 복사
+        </button>
+        <div class="header-badge" id="statusBadge">데이터 대기 중</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="control-panel">
+      <div class="upload-row">
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept=".csv, text/csv" style="display: none;">
+          <div class="dropzone-text">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>센서 CSV 파일 드래그 앤 드롭 또는 클릭하여 업로드</span>
+          </div>
+          <span class="dropzone-file-info" id="fileInfo">선택된 파일 없음</span>
+        </div>
+
+        <button class="btn" id="btnSyncAirdeep" style="background: linear-gradient(135deg, #10B981, #059669); color: #ffffff; border: none; font-weight: 700; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3); display: inline-flex; align-items: center; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          Airdeep 최신 데이터 동기화
+        </button>
+
+        <button class="btn btn-sample" id="btnSample">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="10 8 16 12 10 16 10 8"></polygon>
+          </svg>
+          표준 70개 구역 샘플 불러오기
+        </button>
+
+        <button class="btn btn-text-input" id="btnOpenModal">CSV 텍스트 직접 붙여넣기</button>
+      </div>
+
+      <div class="action-row">
+        <div class="date-picker-group">
+          <label for="dateSelect">📅 보고 일자 선택:</label>
+          <select class="select-box" id="dateSelect" disabled>
+            <option value="">일자 로딩 중...</option>
+          </select>
+        </div>
+
+        <div>
+          <button class="btn btn-download" id="btnDownload">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>📥 공장 공식양식 엑셀 리포트 다운로드 (.xlsx)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 요약 KPI 카드 -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title"><span>외기 체감온도 현황</span><span>🌤️</span></div>
+        <div class="kpi-value" id="kpiOutdoorMax">—</div>
+        <div class="kpi-sub" id="kpiOutdoorMin">최저: —</div>
+      </div>
+
+      <div class="kpi-card kpi-highlight">
+        <div class="kpi-title"><span>현장 최고 체감온도</span><span>🔥</span></div>
+        <div class="kpi-value" id="kpiIndoorMax">—</div>
+        <div class="kpi-sub" id="kpiIndoorZone">측정 구역: —</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-title"><span>단계별 현장 구역 수</span><span>📊</span></div>
+        <div class="stage-pill-group" id="kpiStagePills">
+          <span class="stage-pill box-normal">정상: 0</span>
+          <span class="stage-pill box-interest">관심: 0</span>
+          <span class="stage-pill box-caution">주의: 0</span>
+          <span class="stage-pill box-warning">경고: 0</span>
+          <span class="stage-pill box-danger">위험: 0</span>
+        </div>
+        <div class="kpi-sub" id="kpiWarningPlus">관심 이상: 0곳</div>
+      </div>
+
+      <div class="kpi-card kpi-briefing">
+        <div class="kpi-title"><span>일일 종합 요약 브리핑</span><span>📢</span></div>
+        <div class="kpi-value" id="kpiSummaryText">데이터를 불러오면 일일 요약 브리핑이 자동 생성됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 5단계 범례 -->
+    <div class="legend-bar">
+      <span style="font-weight:700; color:#64748B;">체감온도 5단계 기준 범례:</span>
+      <div class="legend-items">
+        <span class="legend-box box-normal">31℃ 미만 (정상)</span>
+        <span class="legend-box box-interest">31℃ 이상 (관심)</span>
+        <span class="legend-box box-caution">33℃ 이상 (주의)</span>
+        <span class="legend-box box-warning">35℃ 이상 (경고)</span>
+        <span class="legend-box box-danger">38℃ 이상 (위험)</span>
+      </div>
+    </div>
+
+    <!-- 메인 공식 테이블 -->
+    <div class="table-container">
+      <table id="reportTable">
+        <thead>
+          <tr>
+            <th style="width: 100px;">공장 (E열)</th>
+            <th style="width: 120px;">부서 (F열)</th>
+            <th style="width: 100px;">공정 (G열)</th>
+            <th style="min-width: 240px; text-align: left; padding-left: 14px;">세부위치 (J열)</th>
+            <th id="thRealtime" style="width: 115px; background: #0F766E; color: #FFFFFF; font-weight: 700; text-align: center;">
+              ⚡ 실시간<br><span id="realtimeRefTime" style="font-size: 11px; font-weight: 500; opacity: 0.95;">(15분평균)</span>
+            </th>
+            <th style="width: 80px;">3:00</th>
+            <th style="width: 80px;">7:00</th>
+            <th style="width: 80px;">11:00</th>
+            <th style="width: 80px;">15:00</th>
+            <th style="width: 80px;">19:00</th>
+            <th style="width: 80px;">23:00</th>
+            <th class="col-avg" style="width: 100px;">일평균(℃)</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="12" style="padding: 40px; color: #94A3B8;">데이터를 불러오는 중입니다...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- CSV 텍스트 직접 붙여넣기 모달 -->
+  <div class="modal-overlay" id="textModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>CSV 텍스트 직접 입력</h3>
+        <button class="modal-close" id="btnCloseModal">&times;</button>
+      </div>
+      <p style="font-size: 12px; color: #64748B; margin-bottom: 8px;">
+        DeviceId, Nickname, Temperature, Humidity, HeatIndex, ActTime 헤더가 포함된 CSV 텍스트를 붙여넣으세요.
+      </p>
+      <textarea class="modal-textarea" id="csvTextInput" placeholder="DeviceId,Nickname,Temperature,Humidity,HeatIndex,ActTime
+90300064DB,57_정련Sub_정련_A1005 1층,22.9,37,21.5,2026-12-01 03:00:12
+..."></textarea>
+      <div class="modal-footer">
+        <button class="btn btn-sample" id="btnCancelModal">취소</button>
+        <button class="btn btn-download" id="btnSubmitText">데이터 반영</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isStaticMode = window.IS_STATIC_MODE || false;
+    let currentPublicUrl = "";
+    let currentLocalUrl = "";
+
+    async function checkStatus() {
+      try {
+        let data;
+        if (isStaticMode) {
+          const res = await fetch("data/status.json?t=" + Date.now());
+          if (!res.ok) throw new Error("정적 데이터 로드 실패");
+          data = await res.json();
+          currentPublicUrl = window.location.href.split('?')[0]; // 정적 호스팅 주소
+        } else {
+          try {
+            const res = await fetch("/api/status");
+            if (!res.ok) throw new Error("Flask API 응답 실패");
+            data = await res.json();
+            currentPublicUrl = data.public_url || "";
+            currentLocalUrl = data.local_url || "";
+          } catch (e) {
+            console.warn("Flask 서버에 연결할 수 없어 정적 모드로 전환합니다.");
+            isStaticMode = true;
+            const res = await fetch("data/status.json?t=" + Date.now());
+            if (!res.ok) throw new Error("정적 데이터 로드 실패");
+            data = await res.json();
+            currentPublicUrl = window.location.href.split('?')[0];
+          }
+        }
+
+        const btnCopy = document.getElementById("btnCopyMobileLink");
+        if (btnCopy && currentPublicUrl) {
+          btnCopy.style.display = "inline-flex";
+          btnCopy.title = `외부 고정 접속 주소: ${currentPublicUrl}`;
+        }
+
+        const btnCopyLocal = document.getElementById("btnCopyLocalLink");
+        if (btnCopyLocal) {
+          if (currentLocalUrl && !isStaticMode) {
+            btnCopyLocal.style.display = "inline-flex";
+            btnCopyLocal.title = `사내 Wi-Fi 고정 주소: ${currentLocalUrl}`;
+          } else {
+            btnCopyLocal.style.display = "none";
+          }
+        }
+
+        if (data.has_data) {
+          updateDateSelect(data.available_dates, data.default_date);
+          const badgeText = isStaticMode ? `[정적모드] 로드 완료: ${data.filename} (${data.total_rows.toLocaleString()}행)` : `로드 완료: ${data.filename} (${data.total_rows.toLocaleString()}행)`;
+          document.getElementById("statusBadge").textContent = badgeText;
+          document.getElementById("fileInfo").textContent = data.filename;
+          loadPreview(data.default_date);
+        } else {
+          showEmptyDashboard();
+        }
+      } catch (err) { 
+        console.error("Status error:", err); 
+        showEmptyDashboard();
+      }
+    }
+
+    const btnCopyMobile = document.getElementById("btnCopyMobileLink");
+    if (btnCopyMobile) {
+      btnCopyMobile.addEventListener("click", () => {
+        if (!currentPublicUrl) {
+          alert("외부 접속 링크를 준비 중입니다. 잠시 후 다시 클릭해주세요.");
+          return;
+        }
+        navigator.clipboard.writeText(currentPublicUrl).then(() => {
+          if (isStaticMode) {
+            alert(`📱 모바일 고정 링크가 복사되었습니다!\n\n👉 ${currentPublicUrl}\n\n스마트폰 홈 화면에 추가해두고 언제든 편하게 확인하세요.`);
+          } else {
+            alert(`📱 외부 모바일 영구 고정 링크가 복사되었습니다!\n\n👉 ${currentPublicUrl}\n\n카카오톡이나 메신저로 동료들에게 공유하세요. 프로그램을 껐다 켜도 평생 변하지 않는 고정 주소입니다.\n\n※ 스마트폰으로 처음 접속할 때 ngrok 안내 화면이 나오면 [Visit Site] 버튼을 1회만 눌러주시면 됩니다.`);
+          }
+        }).catch(() => {
+          prompt("아래 주소를 복사하여 공유하세요:", currentPublicUrl);
+        });
+      });
+    }
+
+    const btnCopyLocal = document.getElementById("btnCopyLocalLink");
+    if (btnCopyLocal) {
+      btnCopyLocal.addEventListener("click", () => {
+        if (!currentLocalUrl) {
+          alert("사내 IP 주소를 확인할 수 없습니다.");
+          return;
+        }
+        navigator.clipboard.writeText(currentLocalUrl).then(() => {
+          alert(`🏢 사내망(Wi-Fi) 고정 접속 링크가 복사되었습니다!\n\n👉 ${currentLocalUrl}\n\n사내 Wi-Fi에 연결된 스마트폰이나 동료 PC에서 언제든 고정 주소로 접속할 수 있습니다.`);
+        }).catch(() => {
+          prompt("아래 주소를 복사하여 공유하세요:", currentLocalUrl);
+        });
+      });
+    }
+
+    function showEmptyDashboard() {
+      document.getElementById("statusBadge").textContent = "데이터 미업로드 (대기 중)";
+      document.getElementById("fileInfo").textContent = "선택된 파일 없음";
+      const select = document.getElementById("dateSelect");
+      select.innerHTML = "<option value=''>데이터 없음</option>";
+      select.disabled = true;
+
+      document.getElementById("kpiOutdoorMax").textContent = "—";
+      document.getElementById("kpiOutdoorMin").textContent = "최저: —";
+      document.getElementById("kpiIndoorMax").textContent = "—";
+      document.getElementById("kpiIndoorZone").textContent = "측정 구역: —";
+      document.getElementById("kpiStagePills").innerHTML = `
+        <span class="stage-pill box-normal">정상: 0</span>
+        <span class="stage-pill box-interest">관심: 0</span>
+        <span class="stage-pill box-caution">주의: 0</span>
+        <span class="stage-pill box-warning">경고: 0</span>
+        <span class="stage-pill box-danger">위험: 0</span>
+      `;
+      document.getElementById("kpiWarningPlus").textContent = "관심 이상 구역: —";
+      document.getElementById("kpiSummaryText").textContent = "CSV 데이터를 업로드하거나 [표준 샘플 불러오기]를 클릭하면 일일 체감온도 현황이 표시됩니다.";
+
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="12" style="padding: 60px 20px; text-align: center; color: #64748B; font-size: 14px;">
+            <strong>📊 현재 표시할 데이터가 없습니다.</strong><br>
+            <span style="font-size: 12px; color: #94A3B8; margin-top: 6px; display: inline-block;">
+              상단의 [파일 선택] 드롭존에 센서 CSV 파일을 업로드하거나 [표준 70개 구역 샘플 불러오기]를 클릭해주세요.
+            </span>
+          </td>
+        </tr>
+      `;
+    }
+
+    function updateDateSelect(dates, selectedDate) {
+      const select = document.getElementById("dateSelect");
+      select.innerHTML = "";
+      dates.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        if (d === selectedDate) opt.selected = true;
+        select.appendChild(opt);
+      });
+      select.disabled = false;
+    }
+
+    async function loadPreview(date) {
+      if (!date) return;
+      try {
+        let res;
+        if (isStaticMode) {
+          res = await fetch(`data/preview_${encodeURIComponent(date)}.json?t=` + Date.now());
+        } else {
+          res = await fetch(`/api/preview?date=${encodeURIComponent(date)}`);
+        }
+        const json = await res.json();
+        if (!json.success) { alert("조회 실패: " + json.error); return; }
+        renderDashboard(json.data);
+      } catch (err) { console.error("Preview load error:", err); }
+    }
+
+    function getStageClass(val) {
+      if (val === null || val === undefined || isNaN(val)) return "box-empty";
+      const t = parseFloat(val);
+      if (t >= 38.0) return "box-danger";
+      if (t >= 35.0) return "box-warning";
+      if (t >= 33.0) return "box-caution";
+      if (t >= 31.0) return "box-interest";
+      return "box-normal";
+    }
+
+    function renderDashboard(data) {
+      // 0. 실시간 기준 시각 헤더 업데이트
+      const rtRef = document.getElementById("realtimeRefTime");
+      if (rtRef) {
+        if (data.realtime_info && data.realtime_info.ref_time) {
+          rtRef.textContent = `(${data.realtime_info.ref_time} 기준)`;
+        } else {
+          rtRef.textContent = `(-)`;
+        }
+      }
+
+      // 1. KPI 카드 렌더링
+      const out = data.outdoor_summary;
+      document.getElementById("kpiOutdoorMax").textContent = out.max !== null ? `${out.max}°C (${out.max_time})` : "—";
+      document.getElementById("kpiOutdoorMin").textContent = out.min !== null ? `최저: ${out.min}°C (${out.min_time})` : "최저: —";
+
+      const top = data.top_indoor;
+      if (top.zone) {
+        document.getElementById("kpiIndoorMax").textContent = `${top.max}°C (${top.time}) [${top.stage}]`;
+        document.getElementById("kpiIndoorZone").textContent = `측정 구역: ${top.zone}`;
+      } else {
+        document.getElementById("kpiIndoorMax").textContent = "—";
+        document.getElementById("kpiIndoorZone").textContent = "측정 구역: —";
+      }
+
+      const sc = data.stage_counts;
+      document.getElementById("kpiStagePills").innerHTML = `
+        <span class="stage-pill box-normal">정상: ${sc['정상']}</span>
+        <span class="stage-pill box-interest">관심: ${sc['관심']}</span>
+        <span class="stage-pill box-caution">주의: ${sc['주의']}</span>
+        <span class="stage-pill box-warning">경고: ${sc['경고']}</span>
+        <span class="stage-pill box-danger">위험: ${sc['위험']}</span>
+      `;
+      document.getElementById("kpiWarningPlus").textContent = `관심 이상 구역: ${data.warning_plus_cnt}곳 / 총 ${data.total_zones}곳`;
+      document.getElementById("kpiSummaryText").textContent = data.summary_text;
+
+      // 2. 테이블 렌더링
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      const records = data.records;
+      const targetHours = [3, 7, 11, 15, 19, 23];
+
+      records.forEach(rec => {
+        const tr = document.createElement("tr");
+        if (rec.is_outdoor) tr.classList.add("outdoor-row");
+
+        // E: 공장
+        const tdFac = document.createElement("td");
+        tdFac.className = "col-factory";
+        tdFac.textContent = rec.factory;
+        tr.appendChild(tdFac);
+
+        // F: 부서
+        const tdDept = document.createElement("td");
+        tdDept.className = "col-dept";
+        tdDept.textContent = rec.department;
+        tr.appendChild(tdDept);
+
+        // G: 공정
+        const tdProc = document.createElement("td");
+        tdProc.className = "col-proc";
+        tdProc.textContent = rec.process;
+        tr.appendChild(tdProc);
+
+        // J: 세부위치
+        const tdLoc = document.createElement("td");
+        tdLoc.className = "col-loc";
+        tdLoc.textContent = rec.location_detail || rec.zone;
+        tr.appendChild(tdLoc);
+
+        // ⚡ 실시간 (최근 15분 평균) - 3시 바로 왼쪽!
+        const tdReal = document.createElement("td");
+        tdReal.className = "col-num";
+        tdReal.style.backgroundColor = "rgba(15, 118, 110, 0.04)";
+        const rVal = rec.realtime_avg;
+        if (rVal !== null && rVal !== undefined) {
+          tdReal.innerHTML = `<span class="heat-box ${getStageClass(rVal)}" style="font-weight: 800; border: 1.5px solid rgba(15, 118, 110, 0.4);" title="${data.realtime_info && data.realtime_info.ref_time ? data.realtime_info.ref_time + ' 기준 최근 15분 평균' : '실시간 15분 평균'}">${rVal.toFixed(1)}</span>`;
+        } else {
+          tdReal.innerHTML = `<span class="heat-box box-empty">-</span>`;
+        }
+        tr.appendChild(tdReal);
+
+        // 3시, 7시, 11시, 15시, 19시, 23시
+        targetHours.forEach(h => {
+          const val = rec.hourly ? rec.hourly[h] : null;
+          const td = document.createElement("td");
+          td.className = "col-num";
+          if (val !== null && val !== undefined) {
+            td.innerHTML = `<span class="heat-box ${getStageClass(val)}">${val.toFixed(1)}</span>`;
+          } else {
+            td.innerHTML = `<span class="heat-box box-empty">—</span>`;
+          }
+          tr.appendChild(td);
+        });
+
+        // 일평균
+        const tdAvg = document.createElement("td");
+        tdAvg.className = "col-avg-val";
+        tdAvg.textContent = rec.avg !== null && rec.avg !== undefined ? rec.avg.toFixed(1) : "—";
+        tr.appendChild(tdAvg);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // 파일 업로드
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) uploadFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) uploadFile(e.target.files[0]);
+    });
+
+    async function uploadFile(file) {
+      if (isStaticMode) {
+        alert("현재 웹페이지는 읽기 전용 [정적 모드]로 배포되어 있습니다.\n새로운 파일 분석을 원하시면 사내 PC의 로컬 실행 환경을 이용해주세요.");
+        return;
+      }
+      const formData = new FormData();
+      formData.append("file", file);
+      document.getElementById("statusBadge").textContent = "업로드 및 분석 중...";
+      try {
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const json = await res.json();
+        if (!json.success) { alert("업로드 실패: " + json.error); return; }
+        document.getElementById("statusBadge").textContent = `로드 완료: ${json.filename} (${json.total_rows.toLocaleString()}행)`;
+        document.getElementById("fileInfo").textContent = json.filename;
+        updateDateSelect(json.available_dates, json.default_date);
+        loadPreview(json.default_date);
+      } catch (err) { alert("업로드 오류: " + err.message); }
+    }
+
+    async function syncAirdeepData() {
+      if (isStaticMode) {
+        alert("📱 현재 웹페이지는 [GitHub Actions 자동 스케줄 모드]로 운영 중입니다.\n\n수동으로 즉시 갱신하려면 GitHub 저장소의 Actions 탭에서 [Run workflow]를 클릭하시면 1~2분 내로 최신 데이터가 반영됩니다.");
+        return;
+      }
+      const btn = document.getElementById("btnSyncAirdeep");
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `
+        <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation: spin 1s linear infinite;">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        </svg>
+        Airdeep 동기화 중...
+      `;
+      document.getElementById("statusBadge").textContent = "Airdeep 서버에서 최신 센서 데이터 다운로드 중...";
+      
+      try {
+        const res = await fetch("/api/sync_airdeep", { method: "POST" });
+        const json = await res.json();
+        if (json.success) {
+          document.getElementById("statusBadge").textContent = `동기화 완료: ${json.filename} (${json.total_rows.toLocaleString()}행)`;
+          document.getElementById("fileInfo").textContent = json.filename;
+          updateDateSelect(json.available_dates, json.default_date);
+          loadPreview(json.default_date);
+          alert("✅ Airdeep 최신 체감온도 데이터가 성공적으로 동기화되었습니다!");
+        } else {
+          alert("❌ 동기화 실패: " + (json.error || "알 수 없는 오류"));
+        }
+      } catch (err) {
+        alert("❌ 동기화 오류 발생: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+    document.getElementById("btnSyncAirdeep").addEventListener("click", syncAirdeepData);
+
+    async function loadSampleData() {
+      if (isStaticMode) {
+        alert("정적 모드에서는 표준 샘플을 불러올 수 없습니다. 사내 실행 환경을 이용해주세요.");
+        return;
+      }
+      document.getElementById("statusBadge").textContent = "표준 샘플 로드 중...";
+      try {
+        const res = await fetch("/api/load_sample", { method: "POST" });
+        const json = await res.json();
+        if (json.success) {
+          document.getElementById("statusBadge").textContent = `샘플 로드 완료: ${json.filename} (${json.total_rows.toLocaleString()}행)`;
+          document.getElementById("fileInfo").textContent = json.filename;
+          updateDateSelect(json.available_dates, json.default_date);
+          loadPreview(json.default_date);
+        }
+      } catch (err) { console.error("Sample error:", err); }
+    }
+    document.getElementById("btnSample").addEventListener("click", loadSampleData);
+
+    document.getElementById("dateSelect").addEventListener("change", (e) => loadPreview(e.target.value));
+
+    document.getElementById("btnDownload").addEventListener("click", () => {
+      const selectedDate = document.getElementById("dateSelect").value;
+      if (!selectedDate) { alert("보고 일자를 선택해주세요."); return; }
+      
+      if (isStaticMode) {
+        window.location.href = `reports/` + encodeURIComponent(`[금산공장]_일일체감온도_현황_${selectedDate}.xlsx`);
+      } else {
+        window.location.href = `/api/download?date=${encodeURIComponent(selectedDate)}&factory=금산공장`;
+      }
+    });
+
+    // 텍스트 모달
+    const textModal = document.getElementById("textModal");
+    document.getElementById("btnOpenModal").addEventListener("click", () => {
+      if (isStaticMode) {
+        alert("정적 모드에서는 텍스트 직접 입력 분석이 지원되지 않습니다.");
+        return;
+      }
+      textModal.classList.add("active");
+    });
+    document.getElementById("btnCloseModal").addEventListener("click", () => textModal.classList.remove("active"));
+    document.getElementById("btnCancelModal").addEventListener("click", () => textModal.classList.remove("active"));
+    document.getElementById("btnSubmitText").addEventListener("click", async () => {
+      const text = document.getElementById("csvTextInput").value.trim();
+      if (!text) { alert("CSV 내용을 입력해주세요."); return; }
+      try {
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ csv_text: text })
+        });
+        const json = await res.json();
+        if (!json.success) { alert("파싱 실패: " + json.error); return; }
+        textModal.classList.remove("active");
+        document.getElementById("statusBadge").textContent = `직접 입력 (${json.total_rows.toLocaleString()}행)`;
+        document.getElementById("fileInfo").textContent = "직접 입력 데이터";
+        updateDateSelect(json.available_dates, json.default_date);
+        loadPreview(json.default_date);
+      } catch (err) { alert("오류: " + err.message); }
+    });
+
+    checkStatus();
+  </script>
+</body>
+</html>
