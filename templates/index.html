@@ -584,6 +584,52 @@
     </div>
   </div>
 
+  <!-- 모바일 GitHub Actions 원격 동기화 모달 -->
+  <div class="modal-overlay" id="mobileSyncModal">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3>⚡ 모바일 원터치 동기화 설정</h3>
+        <button class="modal-close" id="btnCloseSyncModal">&times;</button>
+      </div>
+      <div style="font-size: 13px; color: #475569; line-height: 1.6; margin-bottom: 16px;">
+        <p>스마트폰 화면에서 터치 한 번으로 최신 센서 데이터를 가져오려면 GitHub 개인 토큰(PAT)이 <strong>최초 1회</strong> 필요합니다.</p>
+        <p style="font-size: 12px; color: #64748B; margin-top: 4px;">※ 입력하신 토큰은 서버로 전송되지 않으며, 오직 현재 스마트폰 브라우저에만 안전하게 보관됩니다.</p>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="display: block; font-size: 12px; font-weight: 700; color: #1E293B; margin-bottom: 6px;">GitHub Token (ghp_...)</label>
+        <input type="password" id="ghPatInput" placeholder="ghp_ 로 시작하는 토큰 붙여넣기" style="width: 100%; padding: 10px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 13px; font-family: monospace; box-sizing: border-box;">
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=Airdeep_Mobile_Sync" target="_blank" style="font-size: 12px; color: #0284C7; text-decoration: underline; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+          👉 [여기 클릭] 10초 만에 토큰 발급받기 (권한 자동 선택)
+        </a>
+      </div>
+
+      <div class="modal-footer" style="flex-wrap: wrap; gap: 8px;">
+        <a href="https://github.com/kyrie85/airdeep/actions/workflows/deploy.yml" target="_blank" class="btn btn-sample" style="text-decoration: none; font-size: 12px; display: inline-flex; align-items: center;">
+          토큰 없이 GitHub에서 실행
+        </a>
+        <button class="btn" id="btnSavePatAndSync" style="background: #10B981; color: #fff; border: none; font-weight: 700; margin-left: auto;">
+          저장 후 즉시 동기화
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 동기화 진행 상태 바 (카운트다운) -->
+  <div id="syncProgressBanner" style="display: none; position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; background: #1E293B; color: #FFFFFF; padding: 14px 20px; border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4); max-width: 90%; width: 380px; text-align: center; border: 1px solid rgba(255,255,255,0.1);">
+    <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 6px;">
+      <svg class="spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation: spin 1s linear infinite;"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+      Airdeep 데이터 동기화 중...
+    </div>
+    <div style="font-size: 12px; color: #94A3B8; margin-bottom: 8px;" id="syncTimerText">GitHub 클라우드에서 데이터를 수집 중입니다...</div>
+    <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.2); border-radius: 999px; overflow: hidden;">
+      <div id="syncProgressBar" style="width: 0%; height: 100%; background: #10B981; transition: width 1s linear;"></div>
+    </div>
+  </div>
+
   <script>
     let isStaticMode = window.IS_STATIC_MODE || false;
     let currentPublicUrl = "";
@@ -891,11 +937,69 @@
       } catch (err) { alert("업로드 오류: " + err.message); }
     }
 
+    async function triggerGithubSync(token) {
+      const banner = document.getElementById("syncProgressBanner");
+      const progressBar = document.getElementById("syncProgressBar");
+      const timerText = document.getElementById("syncTimerText");
+
+      banner.style.display = "block";
+      progressBar.style.width = "5%";
+      timerText.textContent = "GitHub Actions 동기화 워크플로우를 가동하는 중...";
+
+      try {
+        const res = await fetch("https://api.github.com/repos/kyrie85/airdeep/actions/workflows/deploy.yml/dispatches", {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token.trim()}`,
+            "X-GitHub-Api-Version": "2022-11-28"
+          },
+          body: JSON.stringify({ ref: "main" })
+        });
+
+        if (res.status === 204) {
+          // 동기화 요청 성공 (약 50초 카운트다운)
+          let timeLeft = 50;
+          const totalTime = 50;
+          const interval = setInterval(() => {
+            timeLeft--;
+            const pct = Math.min(100, Math.round(((totalTime - timeLeft) / totalTime) * 100));
+            progressBar.style.width = `${pct}%`;
+            timerText.textContent = `클라우드에서 최신 센서 데이터 수집 중... (${timeLeft}초 후 자동 새로고침)`;
+
+            if (timeLeft <= 0) {
+              clearInterval(interval);
+              timerText.textContent = "✅ 동기화 완료! 페이지를 새로고침합니다...";
+              setTimeout(() => {
+                window.location.reload();
+              }, 1200);
+            }
+          }, 1000);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          banner.style.display = "none";
+          alert("❌ GitHub 동기화 실행 실패: " + (errData.message || `HTTP ${res.status}`) + "\n\n토큰에 'repo' 및 'workflow' 권한이 체크되어 있는지 확인해주세요.");
+          localStorage.removeItem("airdeep_gh_pat");
+        }
+      } catch (e) {
+        banner.style.display = "none";
+        alert("❌ 네트워크 통신 오류: " + e.message);
+      }
+    }
+
     async function syncAirdeepData() {
       if (isStaticMode) {
-        alert("📱 현재 웹페이지는 [GitHub Actions 자동 스케줄 모드]로 운영 중입니다.\n\n수동으로 즉시 갱신하려면 GitHub 저장소의 Actions 탭에서 [Run workflow]를 클릭하시면 1~2분 내로 최신 데이터가 반영됩니다.");
+        const savedPat = localStorage.getItem("airdeep_gh_pat");
+        if (savedPat) {
+          if (confirm("⚡ 최신 Airdeep 센서 데이터를 지금 동기화하시겠습니까?\n\n(GitHub 클라우드가 가동되며 약 50초 후 자동으로 최신 데이터가 반영됩니다.)")) {
+            triggerGithubSync(savedPat);
+          }
+        } else {
+          document.getElementById("mobileSyncModal").classList.add("active");
+        }
         return;
       }
+
       const btn = document.getElementById("btnSyncAirdeep");
       const originalHtml = btn.innerHTML;
       btn.disabled = true;
@@ -927,6 +1031,20 @@
       }
     }
     document.getElementById("btnSyncAirdeep").addEventListener("click", syncAirdeepData);
+
+    // 모바일 동기화 모달 이벤트 리스너
+    const mobileSyncModal = document.getElementById("mobileSyncModal");
+    document.getElementById("btnCloseSyncModal").addEventListener("click", () => mobileSyncModal.classList.remove("active"));
+    document.getElementById("btnSavePatAndSync").addEventListener("click", () => {
+      const pat = document.getElementById("ghPatInput").value.trim();
+      if (!pat) {
+        alert("GitHub Token을 입력해주세요.");
+        return;
+      }
+      localStorage.setItem("airdeep_gh_pat", pat);
+      mobileSyncModal.classList.remove("active");
+      triggerGithubSync(pat);
+    });
 
     async function loadSampleData() {
       if (isStaticMode) {

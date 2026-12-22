@@ -70,9 +70,7 @@ def build(skip_sync=False, max_days=31):
     print(f" [일일 체감온도 정적 웹사이트 빌더 시작] - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 60)
 
-    # 1. 대상 폴더 초기화
-    if DIST_DIR.exists():
-        shutil.rmtree(DIST_DIR)
+    # 1. 대상 폴더 초기화 (기존 폴더 유지 및 자동 생성)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
