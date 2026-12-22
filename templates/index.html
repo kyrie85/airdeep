@@ -939,10 +939,11 @@
 
         // 3시, 7시, 11시, 15시, 19시, 23시
         targetHours.forEach(h => {
-          const val = rec.hourly ? rec.hourly[h] : null;
+          const rawVal = rec.hourly ? (rec.hourly[h] !== undefined ? rec.hourly[h] : rec.hourly[String(h)]) : null;
+          const val = (rawVal !== undefined && rawVal !== null) ? rawVal : null;
           const td = document.createElement("td");
           td.className = "col-num";
-          if (val !== null && val !== undefined) {
+          if (val !== null) {
             td.innerHTML = `<span class="heat-box ${getStageClass(val)}">${val.toFixed(1)}</span>`;
           } else {
             td.innerHTML = `<span class="heat-box box-empty">—</span>`;
