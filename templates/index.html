@@ -492,6 +492,19 @@
       </div>
     </section>
 
+    <!-- 모바일 및 실시간 센서 라이브 하이라이트 배너 -->
+    <div id="realtimeLiveBanner" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: linear-gradient(135deg, #0F766E, #0D9488); color: #ffffff; padding: 12px 18px; border-radius: 12px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="display: inline-block; width: 10px; height: 10px; background: #34D399; border-radius: 50%; box-shadow: 0 0 8px #34D399;"></span>
+        <strong style="font-size: 14px; letter-spacing: -0.2px;">⚡ 실시간 체감온도 현황</strong>
+        <span id="liveRefTimeBadge" style="font-size: 12px; background: rgba(255,255,255,0.22); padding: 2px 8px; border-radius: 6px; font-weight: 600;">실시간 기준: 확인 중...</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 16px; font-size: 13px;">
+        <div>옥외: <strong id="liveOutdoorVal" style="font-size: 14px; color: #CCFBF1;">—</strong></div>
+        <div>현장 최고: <strong id="liveIndoorVal" style="font-size: 14px; color: #FEF08A;">—</strong></div>
+      </div>
+    </div>
+
     <!-- 요약 KPI 카드 -->
     <section class="kpi-grid">
       <div class="kpi-card">
@@ -798,14 +811,18 @@
     }
 
     function renderDashboard(data) {
-      // 0. 실시간 기준 시각 헤더 업데이트
+      // 0. 실시간 기준 시각 헤더 및 상단 라이브 배너 업데이트
       const rtRef = document.getElementById("realtimeRefTime");
-      if (rtRef) {
-        if (data.realtime_info && data.realtime_info.ref_time) {
-          rtRef.textContent = `(${data.realtime_info.ref_time} 기준)`;
-        } else {
-          rtRef.textContent = `(-)`;
-        }
+      const liveRef = document.getElementById("liveRefTimeBadge");
+      const liveOut = document.getElementById("liveOutdoorVal");
+      const liveIn = document.getElementById("liveIndoorVal");
+
+      if (data.realtime_info && data.realtime_info.ref_time) {
+        if (rtRef) rtRef.textContent = `(${data.realtime_info.ref_time} 기준)`;
+        if (liveRef) liveRef.textContent = `${data.realtime_info.ref_time} 측정 기준 (최근 15분)`;
+      } else {
+        if (rtRef) rtRef.textContent = `(-)`;
+        if (liveRef) liveRef.textContent = `당일 데이터 기준`;
       }
 
       // 1. KPI 카드 렌더링
@@ -817,9 +834,23 @@
       if (top.zone) {
         document.getElementById("kpiIndoorMax").textContent = `${top.max}°C (${top.time}) [${top.stage}]`;
         document.getElementById("kpiIndoorZone").textContent = `측정 구역: ${top.zone}`;
+        if (liveIn) liveIn.textContent = `${top.max}°C (${top.zone})`;
       } else {
         document.getElementById("kpiIndoorMax").textContent = "—";
         document.getElementById("kpiIndoorZone").textContent = "측정 구역: —";
+        if (liveIn) liveIn.textContent = "—";
+      }
+
+      // 옥외 실시간 값 배너 반영
+      const outRec = (data.records || []).find(r => r.is_outdoor);
+      if (liveOut) {
+        if (outRec && outRec.realtime_avg !== null && outRec.realtime_avg !== undefined) {
+          liveOut.textContent = `${outRec.realtime_avg.toFixed(1)}°C`;
+        } else if (out.max !== null) {
+          liveOut.textContent = `${out.max}°C`;
+        } else {
+          liveOut.textContent = "—";
+        }
       }
 
       const sc = data.stage_counts;
@@ -1108,7 +1139,9 @@
       } catch (err) { alert("오류: " + err.message); }
     });
 
+    // 초기 데이터 로드 및 3분 주기 자동 백그라운드 갱신
     checkStatus();
+    setInterval(checkStatus, 3 * 60 * 1000);
   </script>
 </body>
 </html>
