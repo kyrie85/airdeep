@@ -5,6 +5,8 @@
 import os
 import sys
 import io
+import time
+import threading
 import urllib.parse
 from flask import Flask, render_template, request, jsonify, send_file
 import pandas as pd
@@ -51,6 +53,26 @@ def init_default_data():
 
 # 모듈 로드 시 또는 서버 기동 시 초기 데이터 로드
 init_default_data()
+
+def auto_sync_worker():
+    """10분 주기로 Airdeep 데이터를 자동 동기화하는 백그라운드 작업"""
+    while True:
+        time.sleep(600)  # 10분 대기
+        try:
+            print("\n[*] (백그라운드) Airdeep 최신 센서 데이터 자동 갱신 중...")
+            res = sync_airdeep_data()
+            if res.get("success"):
+                global CURRENT_DF, CURRENT_FILENAME
+                CURRENT_DF = parse_csv_data(str(PROJECT_LATEST_CSV))
+                CURRENT_FILENAME = f"{res['filename']} (Airdeep 10분 자동연동)"
+                print(f"[*] (백그라운드) 갱신 완료! (총 {len(CURRENT_DF):,}행)\n")
+            else:
+                print(f"[!] (백그라운드) 갱신 실패: {res.get('message')}\n")
+        except Exception as e:
+            print(f"[!] (백그라운드) 갱신 중 오류: {e}\n")
+
+# 백그라운드 자동 갱신 스레드 시작
+threading.Thread(target=auto_sync_worker, daemon=True).start()
 
 @app.route("/")
 def index():
