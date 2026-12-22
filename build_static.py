@@ -51,14 +51,15 @@ def sanitize_json_obj(obj):
     return obj
 
 def get_fallback_csv():
-    """로컬에 존재하는 유효한 CSV 파일 탐색"""
+    """로컬에 존재하는 유효한 CSV 파일 탐색 (실제 공장 데이터 최우선)"""
     candidates = [
         PROJECT_LATEST_CSV,
-        BASE_DIR / "sample_heatindex_data.csv",
     ]
-    # KP_*.csv 파일도 탐색
+    # KP_*.csv 실데이터 최우선 탐색
     candidates.extend(sorted(BASE_DIR.glob("KP_*.csv"), reverse=True))
     candidates.extend(sorted(BASE_DIR.glob("KP_*.CSV"), reverse=True))
+    # 샘플 데이터는 마지막 후보
+    candidates.append(BASE_DIR / "sample_heatindex_data.csv")
 
     for path in candidates:
         if path.exists() and path.stat().st_size > 1000:

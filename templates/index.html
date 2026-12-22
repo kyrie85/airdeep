@@ -989,13 +989,13 @@
 
     async function syncAirdeepData() {
       if (isStaticMode) {
-        const savedPat = localStorage.getItem("airdeep_gh_pat");
-        if (savedPat) {
-          if (confirm("⚡ 최신 Airdeep 센서 데이터를 지금 동기화하시겠습니까?\n\n(GitHub 클라우드가 가동되며 약 50초 후 자동으로 최신 데이터가 반영됩니다.)")) {
-            triggerGithubSync(savedPat);
-          }
-        } else {
-          document.getElementById("mobileSyncModal").classList.add("active");
+        const ok = confirm(
+          "⚡ Airdeep 최신 데이터를 지금 동기화하시겠습니까?\n\n" +
+          "※ [확인]을 누르면 GitHub 동기화 실행 페이지로 바로 이동합니다.\n" +
+          "화면 우측 상단의 [Run workflow] 초록색 버튼을 누르시면 1분 뒤 최신 데이터가 사이트에 자동 반영됩니다."
+        );
+        if (ok) {
+          window.open("https://github.com/kyrie85/airdeep/actions/workflows/deploy.yml", "_blank");
         }
         return;
       }

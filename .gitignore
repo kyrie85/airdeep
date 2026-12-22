@@ -35,7 +35,7 @@ tunnel_config.json
 # Local Data / Secrets
 .env
 secret_key.txt
-latest_sensor_data.csv
+# latest_sensor_data.csv (GitHub Actions 빌드용으로 포함)
 
 # macOS
 .DS_Store

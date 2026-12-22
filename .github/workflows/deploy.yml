@@ -44,9 +44,9 @@ jobs:
           
       - name: Build Static Dashboard
         env:
-          # Settings > Secrets and variables > Actions 에 저장된 환경변수를 불러옵니다.
-          AIRDEEP_USER: ${{ secrets.AIRDEEP_USER }}
-          AIRDEEP_PASS: ${{ secrets.AIRDEEP_PASS }}
+          # Settings > Secrets에 등록된 값이 있으면 우선 사용하고, 없으면 기본 계정으로 로그인합니다.
+          AIRDEEP_USER: ${{ secrets.AIRDEEP_USER || 'KP@airdeep.co.kr' }}
+          AIRDEEP_PASS: ${{ secrets.AIRDEEP_PASS || 'hantakpmain1@' }}
         run: |
           # 정적 파일 생성 빌드 스크립트 실행
           python build_static.py
