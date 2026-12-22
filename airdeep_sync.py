@@ -13,10 +13,10 @@ from pathlib import Path
 from datetime import datetime
 import requests
 
-# 기본 설정 (GitHub Secrets 또는 시스템 환경변수로 주입)
+# 기본 설정 (환경변수가 없으면 기본 계정 및 비밀번호로 자동 로그인)
 AIRDEEP_BASE_URL = "https://iot.airdeep.co.kr"
 DEFAULT_USERNAME = os.environ.get("AIRDEEP_USER", "KP@airdeep.co.kr")
-DEFAULT_PASSWORD = os.environ.get("AIRDEEP_PASS", "")
+DEFAULT_PASSWORD = os.environ.get("AIRDEEP_PASS", "hantakpmain1@")
 
 # 프로젝트 기준 디렉토리
 BASE_DIR = Path(__file__).resolve().parent
