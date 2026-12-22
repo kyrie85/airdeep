@@ -12,10 +12,15 @@ import os
 import sys
 import json
 import shutil
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import pandas as pd
 import numpy as np
+
+# 한국 표준시 (KST = UTC+9)
+KST = timezone(timedelta(hours=9))
+def get_kst_now():
+    return datetime.now(timezone.utc).astimezone(KST)
 
 # 프로젝트 루트 경로
 BASE_DIR = Path(__file__).resolve().parent
@@ -81,7 +86,7 @@ def build(skip_sync=False, max_days=31):
     # 2. Airdeep 센서 데이터 동기화
     csv_path = None
     sync_success = False
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    now_str = get_kst_now().strftime("%Y-%m-%d %H:%M KST")
 
     if not skip_sync:
         print("[1/4] Airdeep IoT 플랫폼에서 최신 데이터 동기화 시도 중...")
